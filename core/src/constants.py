@@ -36,8 +36,15 @@ MISMATCH_FACTOR: float          = 0.9
 # ── DAP ──────────────────────────────────────────────────────────────────────
 DAP_TOKEN_EXPIRY_SECONDS: int   = 60
 
-# ── Allowed tickers (must match policy file) ─────────────────────────────────
-ALLOWED_TICKERS: list[str]      = ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA"]
+# ── Allowed tickers — read from the policy file (single source of truth) ─────
+def _policy_tickers() -> list[str]:
+    import json
+    from pathlib import Path
+    path = Path(__file__).parent.parent / "enforx-policy.json"
+    with open(path) as f:
+        return [t.upper() for t in json.load(f)["enforx_policy"]["trade_constraints"]["allowed_tickers"]]
+
+ALLOWED_TICKERS: list[str]      = _policy_tickers()
 
 # ── Required env vars — checked at startup ────────────────────────────────────
 REQUIRED_ENV_VARS: list[str] = [
@@ -46,6 +53,5 @@ REQUIRED_ENV_VARS: list[str] = [
     "ALPACA_API_KEY",
     "ALPACA_SECRET_KEY",
     "DAP_SECRET_KEY",
-    "TELEGRAM_BOT_TOKEN",
-    "ALLOWED_TELEGRAM_USER_ID",
 ]
+# TELEGRAM_BOT_TOKEN / ALLOWED_TELEGRAM_USER_ID are checked by bot/telegram_bot.py only.

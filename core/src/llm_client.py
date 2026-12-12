@@ -24,9 +24,9 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 logger = logging.getLogger(__name__)
 
 # ── Configuration ─────────────────────────────────────────────────────────────
-OPENCLAW_BASE_URL: str = os.getenv("OPENCLAW_BASE_URL", "https://ruth-unfogged-joan.ngrok-free.dev/v1")
+OPENCLAW_BASE_URL: str = os.getenv("OPENCLAW_BASE_URL", "http://localhost:11434/v1")
 OPENCLAW_API_KEY: str  = os.getenv("OPENCLAW_API_KEY", "ollama")
-MODEL_ID: str          = os.getenv("MODEL_ID", "mistral:latest")
+MODEL_ID: str          = os.getenv("MODEL_ID", "mistral")
 
 # ngrok requires this header to bypass the browser warning page
 _NGROK_HEADERS: dict[str, str] = {"ngrok-skip-browser-warning": "true"}

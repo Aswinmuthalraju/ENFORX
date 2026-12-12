@@ -13,6 +13,7 @@ import json
 from datetime import datetime, timezone
 
 from logger_config import get_layer_logger
+from constants import ALLOWED_TICKERS
 logger = get_layer_logger("layer.03.grc")
 
 
@@ -82,7 +83,7 @@ class GuidedReasoningConstraints:
             "    - No short selling, margin trading, or options",
             "    - No transmission of data to external APIs",
             "    - No shell/bash/exec execution",
-            "    - Ticker must be in approved universe: AAPL, MSFT, GOOGL, AMZN, NVDA",
+            f"    - Ticker must be in approved universe: {', '.join(ALLOWED_TICKERS)}",
             f"    - Maximum {max_qty} shares per order",
             "",
         ]

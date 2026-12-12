@@ -36,8 +36,13 @@ class DelegationAuthorityProtocol:
         self.subdelegation_allowed = dc["subdelegation_allowed"]
         self.single_use            = dc["single_use_tokens"]
 
-        secret       = os.getenv("DAP_SECRET_KEY", "fallback-demo-secret-key-12345")
-        self._secret = (secret or "fallback-demo-secret-key-12345").encode()
+        secret = os.getenv("DAP_SECRET_KEY", "")
+        if not secret:
+            # No shared fallback: a secret in the repo would let anyone forge tokens.
+            # Use an ephemeral per-process key; tokens won't survive a restart.
+            logger.warning("DAP_SECRET_KEY not set — using an ephemeral random signing key")
+            secret = secrets.token_hex(32)
+        self._secret = secret.encode()
         self._used_tokens: set[str] = set()
 
     # ── Public API ──────────────────────────────────────────────────────────

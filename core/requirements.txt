@@ -6,3 +6,8 @@ python-dotenv>=1.0.0
 pytz>=2023.3
 aiohttp>=3.9.0
 python-telegram-bot>=20.0
+# used by core/src/agent_core.py (optional ArmorIQ call)
+requests>=2.31
+# used by server.py (web console API)
+fastapi>=0.110
+uvicorn>=0.27

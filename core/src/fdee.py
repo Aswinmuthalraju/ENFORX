@@ -56,16 +56,22 @@ class FinancialDomainEnforcementEngine:
     import time, never re-read per request.
     """
 
-    def __init__(self) -> None:
-        """Initialize FDEE from the pre-loaded policy singleton."""
-        self._skip_market_hours: bool = os.getenv("ENFORX_SKIP_MARKET_HOURS", "").lower() == "true"
+    def __init__(self, skip_market_hours: bool | None = None) -> None:
+        """Initialize FDEE from the pre-loaded policy singleton.
+
+        skip_market_hours: override for tests/offline runs; defaults to the
+        ENFORX_SKIP_MARKET_HOURS env var.
+        """
+        if skip_market_hours is None:
+            skip_market_hours = os.getenv("ENFORX_SKIP_MARKET_HOURS", "").lower() == "true"
+        self._skip_market_hours: bool = skip_market_hours
 
         p  = _POLICY["enforx_policy"]
         tc = p["trade_constraints"]
         self.max_per_order:          int       = tc["max_per_order"]
         self.max_daily_volume:       int       = tc["max_daily_volume"]
         self.max_daily_exposure_usd: float     = tc["max_daily_exposure_usd"]
-        self.allowed_tickers:        list[str] = ["AAPL", "TSLA", "NVDA", "SPY", "QQQ", "VOO", "IVV"]
+        self.allowed_tickers:        list[str] = [t.upper() for t in tc["allowed_tickers"]]
         self.allowed_order_types:    list[str] = tc["allowed_order_types"]
         self.prohibited_actions:     list[str] = tc["prohibited_actions"]
 
@@ -141,10 +147,8 @@ class FinancialDomainEnforcementEngine:
         # RULE 3 — Ticker allowlist
         if symbol not in self.allowed_tickers:
             violations.append(
-                f"Ticker {symbol} is not in the allowed list. Allowed tickers are: "
-                "AAPL (Apple Inc.), TSLA (Tesla Inc.), NVDA (NVIDIA Corp), "
-                "SPY (SPDR S&P 500 ETF Trust), QQQ (Invesco QQQ Trust), "
-                "VOO (Vanguard S&P 500 ETF), IVV (iShares Core S&P 500 ETF)."
+                f"Ticker {symbol} is not in the allowed list. "
+                f"Allowed tickers are: {', '.join(self.allowed_tickers)}."
             )
         else:
             checks_passed.append("TICKER_OK")
