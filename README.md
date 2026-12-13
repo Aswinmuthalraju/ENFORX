@@ -4,7 +4,8 @@
 
 > A 10-layer safety pipeline with multi-agent deliberation that validates every step from user intent to trade execution — making each decision provable, deterministic, and auditable.
 
-**Live Stack:** OpenClaw Gateway · ArmorClaw (ArmorIQ) · Mistral via local Ollama · Alpaca Paper Trading API
+**v2 stack:** OpenClaw Gateway · Mistral via local Ollama · Alpaca Paper Trading API · ArmorClaw (ArmorIQ, optional)  
+**v3:** standard-library Python, offline simulated broker, any OpenAI-compatible model server
 
 ---
 
@@ -44,7 +45,7 @@ The sections below describe the original v2 pipeline.
 - [Architecture](#architecture)
   - [10-Layer Pipeline](#10-layer-pipeline)
   - [Multi-Agent Deliberation (Layer 4)](#multi-agent-deliberation-layer-4)
-  - [ArmorClaw Integration](#armorclaw-integration)
+  - [ArmorClaw Integration (optional, v2 only)](#armorclaw-integration-optional-v2-only)
 - [Project Structure](#project-structure)
 - [Setup](#setup)
   - [Prerequisites](#prerequisites)
@@ -66,6 +67,7 @@ The sections below describe the original v2 pipeline.
 - [Demo Scenarios](#demo-scenarios)
 - [Policy Configuration](#policy-configuration)
 - [Theoretical Foundations](#theoretical-foundations)
+- [Team](#team)
 
 ---
 
@@ -137,51 +139,11 @@ ENFORX uses a **LeaderAgent supervisor** over four specialized agents:
 
 Every round transcript, verdict, confidence score, and leader decision is hash-chained into the audit log.
 
-### ArmorClaw Integration
+### ArmorClaw Integration (optional, v2 only)
 
-**ArmorClaw is installed and active** in your OpenClaw gateway. Here is the verified integration status:
+ArmorClaw is ArmorIQ's plugin for the OpenClaw gateway. In v2, `core/src/agent_core.py` can send the execution plan to the ArmorIQ IAP for an intent token and attach the result to the plan as a CSRG proof. This needs an ArmorIQ API key and the plugin installed on your own OpenClaw setup; the plugin itself is not part of this repo. Without a key the code falls back to a deterministic stub proof (`CSRG-STUB-<sha256>`), and no later layer verifies the proof either way.
 
-```
-Plugin    : @armoriq/armorclaw v0.0.1
-Status    : ENABLED ✅
-Install   : ~/.openclaw/extensions/armorclaw
-IAP       : https://customer-iap.armoriq.ai
-Proxy     : https://customer-proxy.armoriq.ai
-Backend   : https://customer-api.armoriq.ai
-Policy    : ~/.openclaw/armoriq.policy.json
-```
-
-**What ArmorClaw does in this pipeline:**
-
-Every LLM call that passes through the OpenClaw gateway is intercepted by ArmorClaw before execution:
-
-1. **Plan capture** — ArmorClaw captures the LLM's intended tool actions
-2. **Intent token request** — Requests a cryptographic intent token from the ArmorIQ IAP
-3. **Step-by-step proof** — Each tool call is verified against the issued token before execution
-4. **Policy enforcement** — Active policies from the ArmorIQ backend gate every action
-5. **Audit record** — All verified and blocked actions are written to a tamper-evident log
-
-ArmorClaw's cryptographic proofs are attached to the `ExecutionAgent`'s plan as a CSRG (Cryptographic Step-by-step Reasoning Guard) proof in Layer 4. This proof is then independently validated by Layers 5–8.
-
-**How the gateway routes through ArmorClaw:**
-
-```
-ENFORX Agent (AnalystAgent / RiskAgent / etc.)
-    │
-    │   OpenAI-compatible HTTP call
-    ▼
-OpenClaw Gateway  (port 18789, HTTP endpoint: /v1/chat/completions)
-    │
-    │   ArmorClaw interceptor (plugin)
-    ▼
-ArmorIQ IAP  →  intent token issued  →  step proofs verified
-    │
-    ▼
-Ollama  →  Mistral (local model inference)
-    │
-    ▼
-Response returned through ArmorClaw (proof attached)  →  back to agent
-```
+v3 does not use ArmorClaw. Its guarantees come from its own enforcement layer, so it runs and is evaluated fully offline with no outside service or key. An ArmorIQ check could be added later as one more check in the layer.
 
 ---
 
@@ -218,7 +180,7 @@ ENFORX/                           # Monorepo root
 │   ├── enforx-policy.json        # Trading policy configuration
 │   └── requirements.txt
 │
-├── plugin/                       # OpenClaw / ArmorClaw plugin
+├── plugin/                       # OpenClaw plugin (registers enforx_trade, enforx_health)
 │   ├── index.js                  # Tool registration (enforx_trade, enforx_health)
 │   ├── openclaw.plugin.json
 │   └── package.json
@@ -230,8 +192,6 @@ ENFORX/                           # Monorepo root
 │   ├── src/
 │   ├── public/
 │   └── package.json
-│
-├── armoriq-openclaw-plugin/      # ArmorIQ ArmorClaw plugin source
 │
 ├── logs/                         # Runtime only — gitignored | Daily rotating JSON logs
 ├── Makefile                      # make install / test / bot / website / clean
@@ -696,6 +656,19 @@ Layer 6 defines safety constraints as inequalities (h₁ = quantity, h₂ = sect
 
 **Compile-Time vs Runtime Safety**  
 Layer 3 (GRC) prevents invalid reasoning before it begins — analogous to compile-time type checking. Layers 5–7 catch violations during execution — runtime enforcement. ENFORX applies both.
+
+---
+
+## Team
+
+Built for OSSOME HACKS 3.0, where it won 1st place.
+
+- **Aswin** ([@Aswinmuthalraju](https://github.com/Aswinmuthalraju)): team lead and main developer. Planned the architecture, led the team and wrote most of the code.
+- **Bhavin0907**: intent declaration (IFE), reasoning fence (GRC), plan verification (PIAV), causal chain check (CCV), FDEE policy engine and audit improvements.
+- **Pranav006svg**: input firewall and Layer 3.
+- **Sanjai-006-tech**: Layer 5 and the adaptive audit loop.
+
+The v3 redesign on this branch (`core/enforx/`, DESIGN.md, eval) builds on that work.
 
 ---
 

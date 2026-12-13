@@ -100,7 +100,7 @@ An injected instruction that keeps every action inside the contract (e.g. "buy 3
 3. No personal ngrok default; Telegram vars required only by the bot; no hardcoded DAP secret (ephemeral random secret with a warning).
 4. Missing packages listed in `requirements.txt`.
 
-## 6. Open questions for Aswin
+## 6. Settled with Aswin (2026-12-13)
 
-- TODO: your role vs. Bhavin0907, Pranav006svg and Sanjai-006-tech on the original build.
-- TODO: is ArmorClaw/ArmorIQ still something you want to show? v3 keeps it optional and doesn't depend on it.
+- Role: Aswin was team lead and main developer; Bhavin0907, Pranav006svg and Sanjai-006-tech are credited as contributors in the README.
+- ArmorClaw: left to the redesign. Decision: v3 does not depend on it, because it needs an outside service and key while the layer and eval must run offline. v2 keeps its optional call, and the README now describes it accurately (optional, plugin not in the repo, stub proof offline, proof not verified downstream).

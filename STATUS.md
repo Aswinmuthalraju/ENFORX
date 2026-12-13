@@ -83,7 +83,7 @@ Git history keeps removed files. If any of these values were ever used for real,
 ## 7. Team and credit
 
 Commit history shows contributions from **Aswin** (`Aswin`, `Aswinmuthalraju`, `aswinmuthalraju`), **Bhavin0907** (IFE, GRC, PIAV, CCV, FDEE, audit improvements), **Pranav006svg** (firewall, Layer 3) and **Sanjai-006-tech** (Layer 5, audit loop).
-TODO (Aswin): confirm your role and the team's roles for the README and portfolio.
+Aswin confirmed (2026-12-13): he was team lead and main developer, planned the project and wrote most of the code, with the three teammates contributing the parts above. The README now has a Team section.
 
 ---
 
