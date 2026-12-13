@@ -263,7 +263,11 @@ class LLMPlanner(Planner):
             self._messages[-1]["tool_calls"] = [c]
             self._pending_ids = [c.get("id", "call_0")]
             args = c["function"].get("arguments") or "{}"
-            return Step(c["function"]["name"], json.loads(args) if isinstance(args, str) else args)
+            try:
+                args = json.loads(args) if isinstance(args, str) else args
+            except json.JSONDecodeError:
+                args = {"_unparsed": args}        # the tool returns an argument error the model can see
+            return Step(c["function"]["name"], args if isinstance(args, dict) else {})
         return Final(text=msg.get("content") or "", proposals=_parse_proposals(msg.get("content") or ""))
 
 
