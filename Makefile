@@ -1,4 +1,4 @@
-.PHONY: install test clean demo bot website server
+.PHONY: install test test-v3 eval demo-v3 clean demo bot website server
 
 install:
 	pip3 install -r core/requirements.txt
@@ -14,7 +14,18 @@ openclaw:
 	cd plugin && openclaw gateway start
 
 test:
-	PYTHONPATH=./core python3 -m pytest core/tests/ -v
+	PYTHONPATH=./core python3 -m pytest core/enforx/tests/ core/tests/ -v
+
+# v3 only: stdlib + pytest, offline, about a second
+test-v3:
+	cd core && python3 -m pytest enforx/tests/ -q
+
+# with vs without enforcement over every scenario; writes core/eval/RESULTS.md
+eval:
+	cd core && python3 -m enforx.eval
+
+demo-v3:
+	cd core && python3 -m enforx.demo --scenario $(or $(S),I1)
 
 bot:
 	python3 bot/telegram_bot.py
