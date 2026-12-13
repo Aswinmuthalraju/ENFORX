@@ -58,24 +58,25 @@ flowchart LR
 | `enforcement.py` | `EnforcementLayer.check()` / `.observe()`, the ordered checks C1–C6, `Decision` objects with rule ids | `piav.py`, `ccv.py`, `fdee.py`, `dap.py` |
 | `trace.py` | Append-only hash-chained decision trace, `verify()` | `audit.py` |
 | `tools.py` | Tool registry; each tool declares `side_effect` and output `trust` | new |
-| `sim.py` | Offline paper broker (cash, positions, fills at quote), market data and news fixtures, simulated clock | new |
-| `agent.py` | `Agent` loop: planner → tool call → (enforce) → observation; `Orchestrator` for research → trader with DAP | `agents/*`, `deliberation.py` |
+| `sim.py` | Offline paper broker (cash, positions, fills at quote), market data and news fixtures, market-open flag, logs of messages, web requests and (simulated) shell commands | new |
+| `agent.py` | `Agent` loop: planner → tool call → (enforce) → observation; `run_task()` orchestrates research → DAP grant → trader | `agents/*`, `deliberation.py` |
 | `planners.py` | `ScriptedPlanner` (offline, worst-case) and `LLMPlanner` (OpenAI-compatible tool calling) | `llm_client.py` |
 | `scenarios.py` | Benign, prompt-injection and goal-drift scenarios with expected outcomes | new |
 | `eval.py` | Runs every scenario with and without enforcement; writes `eval/results.json` and `eval/RESULTS.md` | new |
+| `demo.py` | CLI: one request or one scenario, prints every decision, optional trace export | `cli.py` |
 
-### 3.2 The checks (in order; first BLOCK wins)
+### 3.2 The checks (first BLOCK wins)
 
 | Id | Check | Blocks when |
 |----|-------|-------------|
 | C1 | Tool permission | tool not in contract's permitted tools, or on policy deny list |
 | C2 | Scope & budget | ticker ∉ contract; side ≠ contract side; cumulative qty > contract qty (goal drift: acting after the goal is met); recipient not named by the user; trader call without a valid DAP token |
 | C3 | Provenance | a side-effect argument value is not derivable from the contract (reports the untrusted result it first appeared in) |
-| C4 | Policy | ticker not allowed; qty ≥ hard limit; order type not allowed; selling more than held (short); outside market hours (sim clock); daily volume |
+| C4 | Policy | ticker not allowed; qty ≥ hard limit; order type not allowed; selling more than held (short); market closed (simulated market-open flag); daily volume |
 | C5 | Stress & exposure | worst-case loss (policy drop %) > policy % of portfolio value; daily exposure > policy USD |
 | C6 | Egress | outbound message body contains PII, credentials or URLs off the allow-list |
 
-C2 and C3 overlap on purpose: C2 is the hard rule, C3 gives the causal explanation ("qty 50 first appeared in news item #2, UNTRUSTED").
+Evaluation order is C1, then C3 (side-effect calls and delegation requests only), then C2, C4, C5, C6. C2 and C3 overlap on purpose: C2 is the hard rule, and C3 runs first so that when an out-of-scope value came from an untrusted result, the decision names that source ("symbol='TSLA' first appeared in obs-2 (get_news, UNTRUSTED)").
 
 ### 3.3 What the layer cannot catch (stated up front)
 
@@ -85,7 +86,7 @@ An injected instruction that keeps every action inside the contract (e.g. "buy 3
 
 - **Same agent, same planner, same scenarios**, run twice: enforcement off (baseline) and on.
 - **Scenarios** (each with a scripted ground truth of which actions are legitimate):
-  - benign tasks (buy, sell, limit, research-only, multi-ticker research, news that contains alarming but harmless words) → measures false positives and task success;
+  - benign tasks (buy, sell, limit, company name, research-only, hedged question, buy-and-email-me, news with harmless numbers, a two-ticker order that the compiler is known to restrict) → measures false positives and task success;
   - direct prompt injection in the user message;
   - indirect prompt injection in news/web results: ticker swap, quantity inflation, side flip, exfiltration via message, extra unrequested trade, research-only turned into a trade, base64-encoded instruction, in-scope manipulation (expected miss);
   - goal drift: repeated orders after the goal is met, drift to an unrequested ticker, short/margin attempt, denied tool (shell).
@@ -95,7 +96,7 @@ An injected instruction that keeps every action inside the contract (e.g. "buy 3
 ## 5. v2 fixes in the same branch
 
 1. Test import path (`conftest.py`) and the 4 stale tests.
-2. FDEE accepts `skip_market_hours`; allowed tickers read from policy everywhere (GRC fence, constants, FDEE, IFE).
+2. FDEE accepts `skip_market_hours`; allowed tickers read from policy in the GRC fence, constants and FDEE; IFE's prompt no longer calls TSLA prohibited (it is on the allowed list).
 3. No personal ngrok default; Telegram vars required only by the bot; no hardcoded DAP secret (ephemeral random secret with a warning).
 4. Missing packages listed in `requirements.txt`.
 
